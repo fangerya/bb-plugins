@@ -19,8 +19,9 @@ export default definePluginApp((app) => {
     component: Customize,
   });
 
-  app.slots.threadPanelAction({
-    id: "customize",
+  const tab = { id: "customize", context: { kind: "thread" }, availability: "action" } as const;
+  app.slots.experimental_tab({
+    ...tab,
     title: "Declutter",
     icon: "EyeOff",
     component: Customize,
@@ -30,8 +31,8 @@ export default definePluginApp((app) => {
     id: "customize",
     title: "Declutter: choose which actions and banners show",
     isAvailable: ({ threadId }) => threadId !== null,
-    run: ({ openPanel }) => {
-      openPanel({ actionId: "customize" });
+    run: ({ panel }) => {
+      panel.openTab({ tab });
     },
   });
 });
