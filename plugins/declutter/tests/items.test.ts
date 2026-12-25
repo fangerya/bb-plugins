@@ -44,6 +44,62 @@ describe("scan", () => {
     );
   });
 
+  it("lists each kind in the order it is drawn, whichever message has the button", () => {
+    const on = (surface: Item["surface"]) =>
+      scan(document).flatMap((item) => (item.surface === surface ? [item.label ?? item.pluginId] : []));
+    expect(on("header")).toEqual([
+      "Thread actions",
+      "Side chats",
+      "Thread Summary",
+      "Open workspace in VS Code",
+      "Commit",
+      "Close pane",
+      "Show right panel",
+    ]);
+    expect(on("banner")).toEqual(["follow-up", "gh-context"]);
+    expect(on("message")).toEqual([
+      "Copy message",
+      "Edit message",
+      "Mark unread from here",
+      "Reply in side chat",
+      "Message actions",
+    ]);
+  });
+
+  it("takes the order from the bar with the most buttons, wherever it is", () => {
+    // bb leaves out what does not fit under a short message.
+    const [reply, question] = [...document.querySelectorAll("[data-timeline-row-id]")];
+    const longer = question!.cloneNode(true) as HTMLElement;
+    const rest = reply!.querySelectorAll('[aria-label="Mark unread from here"], [aria-label="Reply in side chat"]');
+    longer.querySelector('[aria-label="Edit message"]')!.after(...[...rest].map((button) => button.cloneNode(true)));
+    reply!.before(question!);
+    reply!.after(longer);
+    expect(scan(document).flatMap((item) => (item.surface === "message" ? [item.label] : []))).toEqual([
+      "Copy message",
+      "Edit message",
+      "Mark unread from here",
+      "Reply in side chat",
+      "Message actions",
+    ]);
+  });
+
+  it("puts a button where it shows, not where another plugin hid one of the same name", () => {
+    const bar = mountSelectionBar("Add to chat", "Translate", "Add to chat");
+    bar.querySelector<HTMLElement>("div")!.style.display = "none";
+    const labels = scan(document).flatMap((item) => (item.surface === "selection" ? [item.label] : []));
+    expect(labels).toEqual(["Translate", "Add to chat"]);
+  });
+
+  it("notes each button's icon: its name, or the plugin whose own icon it is", () => {
+    // What bb draws for an action registered without an icon.
+    const icons = new Map(scan(document).map((item) => [item.label ?? item.pluginId, item.icon]));
+    expect(icons.get("Edit message")).toEqual({ name: "Pencil", pluginId: null });
+    expect(icons.get("Mark unread from here")).toEqual({ name: null, pluginId: "mark-unread" });
+    expect(icons.get("Side chats")).toEqual({ name: null, pluginId: "side-chats" });
+    expect(icons.get("gh-context")).toEqual({ name: null, pluginId: "gh-context" });
+    expect(icons.get("Open workspace in VS Code")).toEqual({ name: "FolderOpen", pluginId: null });
+  });
+
   it("does not list a plugin's own buttons as bb's", () => {
     const labels = scan(document).map((item) => item.label);
     expect(labels).not.toContain("Open side chat");

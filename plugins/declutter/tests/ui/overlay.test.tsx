@@ -4,7 +4,7 @@
 import { waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderSlot } from "@get-bb/plugin-sdk/testing/app";
-import { keyOf, MARK_ATTR, type Item } from "../../lib/items";
+import { keyOf, MARK_ATTR, scan, type Item } from "../../lib/items";
 import { CHANGED } from "../../lib/state";
 import { CACHE_KEY, DeclutterOverlay, SCAN_MS, SELECTION_SCAN_MS, STYLE_ID } from "../../src/overlay";
 import type { rpcContract } from "../../server";
@@ -147,16 +147,42 @@ describe("the selection bar", () => {
 });
 
 describe("reporting", () => {
-  it("reports only what the catalog lacks, once", async () => {
+  it("reports what is on screen in its order when the catalog lacks some of it, once", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    server.items = [side];
+    server.items = scan(document).filter((item) => keyOf(item) !== keyOf(copy));
     render();
     await vi.advanceTimersByTimeAsync(SCAN_MS + 10);
     await waitFor(() => expect(server.reports).toHaveLength(1));
-    const reported = server.reports[0]!.map(keyOf);
-    expect(reported).toContain(keyOf(copy));
-    expect(reported).not.toContain(keyOf(side));
+    expect(server.reports[0]).toEqual(scan(document));
     await vi.advanceTimersByTimeAsync(SCAN_MS * 2);
     expect(server.reports).toHaveLength(1);
+  });
+
+  it("reports everything when there is more than a few hundred", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const row = byLabel("Edit message").parentElement!;
+    for (let index = 0; index < 250; index++) {
+      const button = byLabel("Edit message").cloneNode(true) as HTMLElement;
+      button.setAttribute("aria-label", `Action ${index}`);
+      row.prepend(button);
+    }
+    render();
+    await vi.advanceTimersByTimeAsync(SCAN_MS * 2);
+    await waitFor(() => expect(server.reports.flat().map(keyOf)).toContain(keyOf(copy)));
+    expect(server.reports.flat()).toEqual(scan(document));
+  });
+
+  it("reports again what was recorded before there were icons, and nothing when all is known", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    server.items = scan(document).map(({ icon: _icon, ...item }) => item);
+    const view = render();
+    await vi.advanceTimersByTimeAsync(SCAN_MS + 10);
+    await waitFor(() => expect(server.reports).toHaveLength(1));
+    view.unmount();
+    server.items = scan(document);
+    server.reports = [];
+    render();
+    await vi.advanceTimersByTimeAsync(SCAN_MS * 2);
+    expect(server.reports).toHaveLength(0);
   });
 });

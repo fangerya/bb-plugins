@@ -15,8 +15,8 @@
 // the server answers instead of flashing every hidden control first.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRealtime, useRpc } from "@get-bb/plugin-sdk/app";
-import { itemOf, keyOf, MARK_ATTR, markTextNamed, scan, stylesheetFor, type Item } from "../lib/items";
-import { CHANGED, REPORT_MAX } from "../lib/state";
+import { isDated, itemOf, keyOf, MARK_ATTR, markTextNamed, scan, stylesheetFor, type Item } from "../lib/items";
+import { CATALOG_MAX, CHANGED } from "../lib/state";
 import type { rpcContract } from "../server";
 
 export const STYLE_ID = "bb-plugin-declutter-rules";
@@ -66,7 +66,7 @@ export function DeclutterOverlay() {
   const load = useCallback(async () => {
     try {
       const state = await rpc.call("state_get");
-      known.current = new Set(state.items.map((entry) => entry.key));
+      known.current = new Set(state.items.filter((entry) => !isDated(entry.item)).map((entry) => entry.key));
       setHidden(state.hidden);
       writeCache(state.hidden);
     } catch (cause) {
@@ -104,12 +104,12 @@ export function DeclutterOverlay() {
       // Until the catalog has loaded every item looks new.
       if (known.current === null || document.hidden) return;
       const seen = known.current;
-      const fresh = scan(document)
-        .filter((item) => !seen.has(keyOf(item)))
-        .slice(0, REPORT_MAX);
+      const items = scan(document).slice(0, CATALOG_MAX);
+      const fresh = items.filter((item) => !seen.has(keyOf(item)));
       if (fresh.length === 0) return;
       for (const item of fresh) seen.add(keyOf(item));
-      rpc.call("items_report", { items: fresh }).catch((cause: unknown) => {
+      // All of them: a new item takes its place among the ones around it.
+      rpc.call("items_report", { items }).catch((cause: unknown) => {
         for (const item of fresh) seen.delete(keyOf(item));
         console.warn("[declutter] could not report new items", cause);
       });

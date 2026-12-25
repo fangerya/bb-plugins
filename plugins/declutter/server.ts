@@ -9,14 +9,21 @@
 // only be re-sent, but a lost hide would be a toggle that silently undid itself.
 import { defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
-import { CHANGED, CATALOG_MAX, REPORT_MAX } from "./lib/state";
-import { itemOf, keyOf, LABEL_MAX, PLUGIN_ID_MAX, SURFACES, type Item } from "./lib/items";
+import { CHANGED, CATALOG_MAX } from "./lib/state";
+import { ICON_MAX, isDated, itemOf, keyOf, LABEL_MAX, placeInOrder, PLUGIN_ID_MAX, SURFACES, type Item } from "./lib/items";
 
 const itemSchema = z
   .object({
     surface: z.enum(SURFACES),
     pluginId: z.string().min(1).max(PLUGIN_ID_MAX).nullable(),
     label: z.string().min(1).max(LABEL_MAX).nullable(),
+    icon: z
+      .object({
+        name: z.string().min(1).max(ICON_MAX).nullable(),
+        pluginId: z.string().min(1).max(PLUGIN_ID_MAX).nullable(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -28,9 +35,9 @@ const stateSchema = z.object({ items: z.array(seenSchema), hidden: z.array(z.str
 
 export const rpcContract = defineRpcContract({
   state_get: { input: z.null(), output: stateSchema },
-  /** Add whatever the caller found that is not in the catalog yet. */
+  /** Add whatever is not in the catalog yet of what the caller found, given in the order it is drawn. */
   items_report: {
-    input: z.object({ items: z.array(itemSchema).max(REPORT_MAX) }).strict(),
+    input: z.object({ items: z.array(itemSchema).max(CATALOG_MAX) }).strict(),
     output: z.object({ added: z.number().int() }).strict(),
   },
   hidden_set: {
@@ -73,19 +80,24 @@ export default async function plugin(bb: BbPluginApi) {
 
     items_report: ({ items }) =>
       serially(async () => {
-        const seen = await catalog();
-        const known = new Set(seen.map((entry) => entry.key));
+        const seen = new Map((await catalog()).map((entry) => [entry.key, entry]));
+        const order = [...seen.keys()];
         const now = Date.now();
         let added = 0;
         for (const item of items as Item[]) {
           const key = keyOf(item);
-          if (known.has(key) || seen.length >= CATALOG_MAX) continue;
-          known.add(key);
-          seen.push({ key, item, firstSeen: now });
+          const known = seen.get(key);
+          if (known ? !isDated(known.item) || isDated(item) : seen.size >= CATALOG_MAX) continue;
+          if (known) order.splice(order.indexOf(key), 1);
+          seen.set(key, { key, item, firstSeen: known?.firstSeen ?? now });
           added += 1;
         }
         if (added > 0) {
-          await bb.storage.kv.set(CATALOG, seen);
+          for (const surface of SURFACES) {
+            const drawn = (items as Item[]).filter((item) => item.surface === surface).map(keyOf);
+            placeInOrder(order, drawn.filter((key) => seen.has(key)));
+          }
+          await bb.storage.kv.set(CATALOG, order.map((key) => seen.get(key)));
           bb.realtime.publish(CHANGED, null);
         }
         return { added };

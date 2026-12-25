@@ -1,9 +1,14 @@
 // The list of switches, one per item any window has seen. The same component
 // is the plugin's settings section and the thread panel tab; in the panel the
 // thread stays in view, so a switch shows its effect as you flip it.
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRealtime, useRpc } from "@get-bb/plugin-sdk/app";
-import { MESSAGE_MENU, type Item, type Surface } from "../lib/items";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+  experimental_Icon as Icon,
+  experimental_PluginIcon as PluginIcon,
+  useRealtime,
+  useRpc,
+} from "@get-bb/plugin-sdk/app";
+import { isDated, MESSAGE_MENU, type Item, type ItemIcon, type Surface } from "../lib/items";
 import { CHANGED } from "../lib/state";
 import type { rpcContract } from "../server";
 
@@ -79,6 +84,35 @@ export function describeItem(item: Item, names: ReadonlyMap<string, string>): { 
   return { name: item.label ?? "", source: plugin ?? "bb" };
 }
 
+/**
+ * Registered in app.tsx as an icon that draws `IconOwner`'s own. A plugin can
+ * bundle icons under names bb does not have, and bb tells only by drawing the
+ * fallback, which it takes by name.
+ */
+export const PLUGIN_ICON = "declutter/plugin";
+const IconOwner = createContext("");
+export function OwnersIcon({ className }: { className?: string }) {
+  return <PluginIcon pluginId={useContext(IconOwner)} icon={null} className={className} />;
+}
+
+/** The icon the control has on screen, or else its plugin's. */
+function RowIcon({ icon }: { icon: ItemIcon | undefined }) {
+  const className = "size-4 shrink-0 text-muted-foreground";
+  if (!icon?.name) {
+    return icon?.pluginId ? (
+      <PluginIcon pluginId={icon.pluginId} icon={null} className={className} />
+    ) : (
+      <span className={className} />
+    );
+  }
+  if (icon.pluginId === null) return <Icon name={icon.name} className={className} aria-hidden />;
+  return (
+    <IconOwner.Provider value={icon.pluginId}>
+      <Icon name={icon.name} fallback={PLUGIN_ICON} className={className} aria-hidden />
+    </IconOwner.Provider>
+  );
+}
+
 function Toggle({ shown, label, onChange }: { shown: boolean; label: string; onChange: (shown: boolean) => void }) {
   return (
     <button
@@ -150,8 +184,9 @@ export function Customize() {
         ...group,
         rows: (entries ?? [])
           .filter((entry) => entry.item.surface === group.surface)
-          .map((entry) => ({ ...entry, ...describeItem(entry.item, names) }))
-          .sort((a, b) => a.source.localeCompare(b.source) || a.name.localeCompare(b.name)),
+          // Those with no place yet go last.
+          .sort((a, b) => Number(isDated(a.item)) - Number(isDated(b.item)))
+          .map((entry) => ({ ...entry, ...describeItem(entry.item, names) })),
       })),
     [entries, names],
   );
@@ -173,6 +208,7 @@ export function Customize() {
             <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
               {group.rows.map((row) => (
                 <li key={row.key} className="flex items-center gap-3 px-3 py-2">
+                  <RowIcon icon={row.item.icon} />
                   <div className="min-w-0 flex-1">
                     <div className={`truncate text-sm ${hidden.has(row.key) ? "text-muted-foreground" : ""}`}>
                       {row.name}

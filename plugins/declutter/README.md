@@ -27,7 +27,8 @@ Open the list one of two ways:
   effect as you flip it.
 - **In Settings.** Settings → Installed plugins → Declutter.
 
-The list has four groups:
+The list has four groups, each in the order you see on screen and with each
+control's own icon:
 
 | Group | What is in it |
 | --- | --- |
@@ -73,9 +74,10 @@ anything another plugin adds. Two cases need script: a header button named only
 by its text, such as Commit, and the selection bar's buttons are tagged by the
 overlay while they are hidden.
 
-The catalog of what has been seen and the list of what is hidden are kept on
-the server, so every window agrees, and the hidden list is also cached in the
-browser so a reload hides things before the server answers.
+The catalog of what has been seen, with each control's icon and place, and the
+list of what is hidden are kept on the server, so every window agrees, and the
+hidden list is also cached in the browser so a reload hides things before the
+server answers.
 
 If a bb release renames one of those attributes, the cost is that the item
 shows again, not a broken app. The real fix is a bb setting for these

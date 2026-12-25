@@ -1,4 +1,4 @@
-// bb 0.45's markup for the three surfaces, cut down to the attributes
+// bb's markup for the surfaces, cut down to the attributes
 // Declutter reads. Taken from a live thread view: the header's plugin controls
 // and bb's own buttons, the composer with its banner column, and one message's
 // action bar. The second message is as the Chat Timestamps plugin leaves one:
@@ -39,10 +39,12 @@ export const BB_MARKUP = `
       <div><p>An answer</p><button aria-label="Copy message">in the answer</button></div>
       <div>
         <div>
-          <button aria-label="Copy message"></button>
-          <button aria-label="Mark unread from here"></button>
-          <button aria-label="Reply in side chat"></button>
-          <button aria-label="Message actions" data-no-sidebar-swipe></button>
+          <div>
+            <button type="button" aria-label="Copy message"><svg aria-hidden="true" data-icon="Copy" data-icon-root=""></svg></button>
+            <button type="button" aria-label="Mark unread from here"><span aria-hidden="true" data-plugin-icon-asset="/api/v1/plugins/mark-unread/assets/icon?h=1" data-icon-root=""></span></button>
+            <button type="button" aria-label="Reply in side chat"><svg aria-hidden="true" data-icon="MessageSquare" data-icon-root=""></svg></button>
+            <button type="button" aria-label="Message actions" data-no-sidebar-swipe=""><svg aria-hidden="true" data-icon="MoreHorizontal" data-icon-root=""></svg></button>
+          </div>
         </div>
       </div>
     </div>
@@ -52,9 +54,11 @@ export const BB_MARKUP = `
       <div><p>A question</p></div>
       <div>
         <div data-bb-chat-timestamp="7h ago">
-          <button aria-label="Copy message"></button>
-          <button aria-label="Edit message"></button>
-          <button aria-label="Message actions" data-no-sidebar-swipe></button>
+          <div>
+            <button type="button" aria-label="Copy message"><svg aria-hidden="true" data-icon="Copy" data-icon-root=""></svg></button>
+            <button type="button" aria-label="Edit message"><svg aria-hidden="true" data-icon="Pencil" data-icon-root=""></svg></button>
+            <button type="button" aria-label="Message actions" data-no-sidebar-swipe=""><svg aria-hidden="true" data-icon="MoreHorizontal" data-icon-root=""></svg></button>
+          </div>
         </div>
       </div>
     </div>

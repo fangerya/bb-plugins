@@ -5,11 +5,12 @@
 // plugin's settings page, and a thread panel tab, where the thread stays in
 // view while you flip switches.
 import { definePluginApp } from "@get-bb/plugin-sdk/app";
-import { Customize } from "./src/customize";
+import { Customize, OwnersIcon, PLUGIN_ICON } from "./src/customize";
 import { DeclutterOverlay } from "./src/overlay";
 
 export default definePluginApp((app) => {
   app.slots.experimental_appOverlay({ id: "declutter", component: DeclutterOverlay });
+  app.experimental_icons.register({ name: PLUGIN_ICON, component: OwnersIcon });
 
   app.slots.settingsSection({
     id: "customize",

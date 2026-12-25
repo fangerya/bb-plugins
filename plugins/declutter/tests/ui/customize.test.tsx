@@ -1,10 +1,24 @@
-// The settings list: what it says about each group of switches, and what a switch does.
+// The settings list: what it says about each group of switches, and the rows in it.
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { expect, it } from "vitest";
-import { renderSlot } from "@get-bb/plugin-sdk/testing/app";
+import { expect, it, vi } from "vitest";
+import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
 import { keyOf, type Item } from "../../lib/items";
 import { Customize } from "../../src/customize";
 import type { rpcContract } from "../../server";
+
+// The SDK's stand-ins do not say which plugin's icon it is, or draw a fallback.
+// This bb has a Copy icon, and the ones this plugin registers.
+vi.mock("@get-bb/plugin-sdk/app", async (original) => ({
+  ...(await original<object>()),
+  experimental_PluginIcon: ({ pluginId }: { pluginId: string }) => <i data-plugin={pluginId} />,
+  experimental_Icon: ({ name, fallback }: { name: string; fallback: string }) => {
+    if (name === "Copy") return <i data-icon={name} />;
+    const Registered = app.icons.find((icon) => icon.name === fallback)?.component;
+    return Registered ? <Registered /> : <i data-icon="Zap" />;
+  },
+}));
+
+const app = await loadPluginApp(() => import("../../app"));
 
 function render(...items: Item[]) {
   return renderSlot<object, typeof rpcContract>({ component: Customize }, {}, {
@@ -41,4 +55,28 @@ it("saves a switch you flip, and shows it off", async () => {
       expect.objectContaining({ method: "hidden_set", input: { key: keyOf(item), hidden: true } }),
     ),
   );
+});
+
+it("keeps the catalog's order, with what has no place yet last", async () => {
+  const icon = { name: "Zap", pluginId: null };
+  render(
+    { surface: "message", pluginId: null, label: "Not seen since icons" },
+    { surface: "message", pluginId: null, label: "Translate", icon },
+    { surface: "message", pluginId: null, label: "Copy message", icon },
+  );
+  const rows = within(await screen.findByRole("region", { name: "Under each message" })).getAllByRole("listitem");
+  expect(rows.map((row) => row.textContent)).toEqual(["Translate", "Copy message", "Not seen since icons"]);
+});
+
+it("draws the icon a control has on screen, or its plugin's when bb has none by that name", async () => {
+  render(
+    { surface: "message", pluginId: null, label: "Copy message", icon: { name: "Copy", pluginId: null } },
+    { surface: "message", pluginId: null, label: "Mark unread", icon: { name: null, pluginId: "mark-unread" } },
+    { surface: "header", pluginId: "summary", label: "Summary", icon: { name: "PropertyNew", pluginId: "summary" } },
+  );
+  await screen.findByText("Copy message");
+  const drawn = (label: string) => ({ ...screen.getByText(label).closest("li")!.querySelector("i")!.dataset });
+  expect(drawn("Copy message")).toEqual({ icon: "Copy" });
+  expect(drawn("Mark unread")).toEqual({ plugin: "mark-unread" });
+  expect(drawn("Summary")).toEqual({ plugin: "summary" });
 });

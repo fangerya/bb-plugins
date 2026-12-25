@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
 import plugin from "../server";
 import { keyOf, type Item } from "../lib/items";
@@ -25,7 +25,10 @@ const hide = async (harness: Harness, item: Item, hidden = true) =>
 
 const side: Item = { surface: "header", pluginId: "side-chats", label: "Side chats" };
 const copy: Item = { surface: "message", pluginId: null, label: "Copy message" };
+const icon = (name: string | null) => ({ name, pluginId: null });
 const banner: Item = { surface: "banner", pluginId: "follow-up", label: null };
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("the catalog", () => {
   it("adds what is new, once, and tells every window", async () => {
@@ -37,6 +40,35 @@ describe("the catalog", () => {
       { channel: CHANGED, payload: null },
       { channel: CHANGED, payload: null },
     ]);
+  });
+
+  it("puts a new item where it is drawn, not last", async () => {
+    const harness = await host();
+    const [edit, reply, menu] = ["Edit message", "Reply in side chat", "Message actions"].map(
+      (label): Item => ({ surface: "message", pluginId: null, label, icon: icon(null) }),
+    );
+    await report(harness, [{ ...copy, icon: icon("Copy") }, edit!, menu!]);
+    await report(harness, [{ ...copy, icon: icon("Copy") }, reply!, menu!]);
+    await report(harness, [{ ...side, icon: icon(null) }, { ...banner, icon: icon(null) }]);
+    const labels = (await state(harness)).items.map(({ item }) => item.label ?? item.pluginId);
+    expect(labels).toEqual(["Copy message", "Reply in side chat", "Edit message", "Message actions", "Side chats", "follow-up"]);
+  });
+
+  it("gives an item recorded before there were icons its icon and place, once", async () => {
+    const harness = await host();
+    await report(harness, [copy, side]);
+    const edit: Item = { surface: "message", pluginId: null, label: "Edit message", icon: icon("Edit") };
+    const now = [edit, { ...copy, icon: icon("Copy") }];
+    const firstSeen = async () => (await state(harness)).items.find((entry) => entry.key === keyOf(copy))!.firstSeen;
+    const before = await firstSeen();
+    vi.spyOn(Date, "now").mockReturnValue(before + 1000);
+    expect(await report(harness, now)).toBe(2);
+    expect(await firstSeen()).toBe(before);
+    expect((await state(harness)).items.map((entry) => entry.item)).toEqual([side, ...now]);
+    expect(await report(harness, now)).toBe(0);
+    // A window still running the older version knows no icons.
+    expect(await report(harness, [copy])).toBe(0);
+    expect((await state(harness)).items.map((entry) => entry.item)).toEqual([side, ...now]);
   });
 
   it("stays quiet when nothing is new", async () => {

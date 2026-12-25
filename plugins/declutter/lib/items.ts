@@ -44,10 +44,25 @@ export interface Item {
   pluginId: string | null;
   /** Its accessible name, shortcut hint removed. Null for banners, which have none. */
   label: string | null;
+  /** The icon it had when first seen, which is not part of its identity. */
+  icon?: ItemIcon;
+}
+
+export interface ItemIcon {
+  /** What bb calls it, or null when the control has no named one. */
+  name: string | null;
+  /** The plugin whose own icon does for it when there is no name, or none that bb knows. */
+  pluginId: string | null;
 }
 
 export const LABEL_MAX = 300;
 export const PLUGIN_ID_MAX = 200;
+export const ICON_MAX = 200;
+
+/** Whether it was recorded before items had an icon and a place, and so is due to be reported again. */
+export function isDated(item: Item): boolean {
+  return item.icon === undefined;
+}
 
 /** One string per item, lossless, so the hidden list can be turned back into CSS. */
 export function keyOf(item: Item): string {
@@ -78,13 +93,13 @@ export function cleanLabel(label: string): string {
 }
 
 const HEADER_ROW = '[data-testid="app-page-header-content-row"]';
-const HEADER_PLUGINS = "[data-thread-header-workflow-actions] > [data-bb-plugin]";
+const HEADER_CONTROLS =
+  '[data-thread-header-workflow-actions] > [data-bb-plugin] > [role="group"][aria-label]';
 const RESPONSIVE = "[data-thread-header-responsive-action]";
 const BANNERS = "[data-app-composer] > div > [data-bb-plugin]";
 // Not an attribute on the bar: the only one it has ever carried came from the
 // Chat Timestamps plugin, and went when that plugin was switched off.
 export const MESSAGE_MENU = "Message actions";
-const MESSAGE_BAR = `[data-message-column] div:has(> button[aria-label="${MESSAGE_MENU}"])`;
 const MESSAGE_ACTION = "[data-message-column] div > button";
 const SELECTION_BAR = '[role="group"][aria-label="Selection actions"]';
 
@@ -169,6 +184,34 @@ function selectionButtons(bar: Element): { el: Element; label: string }[] {
   return found;
 }
 
+/** The icon on the first button of `item`, which `el` draws. */
+function iconOf(el: Element, { surface, pluginId }: Item): ItemIcon {
+  if (surface === "banner") return { name: null, pluginId };
+  const button = el.matches("button") ? el : el.querySelector("button");
+  const icon = button?.querySelector("[data-icon], [data-plugin-icon-asset]");
+  const name = icon ? attr(icon, "data-icon") : null;
+  if (name && name.length <= ICON_MAX) return { name, pluginId };
+  // bb's Open folder in … shows the app's picture.
+  if (el.matches(RESPONSIVE)) return { name: "FolderOpen", pluginId };
+  // An action registered without an icon shows its plugin's.
+  const owner = icon?.getAttribute("data-plugin-icon-asset")?.match(/\/plugins\/([^/]+)\/assets\/icon\b/)?.[1];
+  return { name: null, pluginId: pluginId ?? owner?.slice(0, PLUGIN_ID_MAX) ?? null };
+}
+
+/**
+ * Puts the keys of `seen`, one bar's from first to last, that `order` lacks
+ * into it, each after the key it follows on the bar. No one bar has every
+ * button: bb gives a reply and a question different ones.
+ */
+export function placeInOrder(order: string[], seen: readonly string[]): void {
+  seen.forEach((key, index) => {
+    if (order.includes(key)) return;
+    const next = order.findIndex((other) => seen.includes(other));
+    const at = index > 0 ? order.indexOf(seen[index - 1]!) + 1 : next < 0 ? order.length : next;
+    order.splice(at, 0, key);
+  });
+}
+
 /** Whether something other than our mark hides `el`, as another plugin may. */
 function hiddenByAnother(el: Element): boolean {
   return !el.hasAttribute(MARK_ATTR) && getComputedStyle(el).display === "none";
@@ -214,45 +257,65 @@ export function markTextNamed(root: ParentNode, items: readonly Item[]): boolean
 }
 
 /**
- * Everything of the four kinds on screen now, hidden ones included: hiding
- * is `display: none`, so a hidden item is still in the DOM and still found.
+ * Everything of the four kinds on screen now, each kind in the order it is
+ * drawn. Hidden ones are included: hiding is `display: none`, so a hidden item
+ * is still in the DOM and still found.
  */
 export function scan(root: ParentNode): Item[] {
   const found = new Map<string, Item>();
-  const add = (item: Item) => {
+  const bars: string[][] = [];
+  const startBar = () => bars[bars.push([]) - 1]!;
+  /** Adds `item`, drawn by `el`, to the bar `drawn`. */
+  const add = (drawn: string[], el: Element, item: Item) => {
     if (item.label !== null) item.label = item.label.slice(0, LABEL_MAX);
     if (item.pluginId !== null && item.pluginId.length > PLUGIN_ID_MAX) return;
-    found.set(keyOf(item), item);
+    const key = keyOf(item);
+    drawn.push(key);
+    if (!found.has(key)) found.set(key, { ...item, icon: iconOf(el, item) });
   };
 
-  for (const group of root.querySelectorAll(`${HEADER_PLUGINS} > [role="group"][aria-label]`)) {
-    const pluginId = attr(group.parentElement!, "data-bb-plugin");
-    const label = attr(group, "aria-label");
-    if (pluginId && label) add({ surface: "header", pluginId, label });
-  }
-
   for (const row of root.querySelectorAll(HEADER_ROW)) {
-    for (const button of row.querySelectorAll("button[aria-label]")) {
-      if (button.closest(`[data-bb-plugin-root], ${RESPONSIVE}`)) continue;
-      const label = attr(button, "aria-label");
-      if (label) add({ surface: "header", pluginId: null, label: cleanLabel(label) });
+    const drawn = startBar();
+    const splits = new Map(splitButtons(row).map((split) => [split.el, split.label]));
+    for (const el of row.querySelectorAll(`${HEADER_CONTROLS}, ${RESPONSIVE}, button[aria-label]`)) {
+      const label = splits.get(el) ?? attr(el, "aria-label");
+      if (!label) continue;
+      if (el.matches(HEADER_CONTROLS)) {
+        const pluginId = attr(el.parentElement!, "data-bb-plugin");
+        if (pluginId) add(drawn, el, { surface: "header", pluginId, label });
+      } else if (splits.has(el) || !el.closest(`[data-bb-plugin-root], ${RESPONSIVE}`)) {
+        add(drawn, el, { surface: "header", pluginId: null, label: cleanLabel(label) });
+      }
     }
-    for (const split of splitButtons(row)) add({ surface: "header", pluginId: null, label: split.label });
   }
 
-  for (const banner of root.querySelectorAll(BANNERS)) {
-    const pluginId = attr(banner, "data-bb-plugin");
-    if (pluginId) add({ surface: "banner", pluginId, label: null });
+  for (const composer of root.querySelectorAll("[data-app-composer]")) {
+    const drawn = startBar();
+    for (const banner of composer.querySelectorAll(BANNERS)) {
+      const pluginId = attr(banner, "data-bb-plugin");
+      if (pluginId) add(drawn, banner, { surface: "banner", pluginId, label: null });
+    }
   }
 
-  for (const button of root.querySelectorAll(`${MESSAGE_BAR} > button[aria-label]`)) {
-    const label = attr(button, "aria-label");
-    if (label) add({ surface: "message", pluginId: null, label: cleanLabel(label) });
+  // Found by its menu: a :has() for the bar costs more on a long thread.
+  for (const menu of root.querySelectorAll(`${MESSAGE_ACTION}[aria-label="${MESSAGE_MENU}"]`)) {
+    const drawn = startBar();
+    for (const button of menu.parentElement!.querySelectorAll(":scope > button[aria-label]")) {
+      const label = attr(button, "aria-label");
+      if (label) add(drawn, button, { surface: "message", pluginId: null, label: cleanLabel(label) });
+    }
   }
 
   for (const bar of root.querySelectorAll(SELECTION_BAR)) {
-    for (const { label } of selectionButtons(bar)) add({ surface: "selection", pluginId: null, label });
+    const drawn = startBar();
+    for (const { el, label } of selectionButtons(bar)) {
+      // Inline Comments hides bb's Add to chat and draws its own further on.
+      if (!hiddenByAnother(el)) add(drawn, el, { surface: "selection", pluginId: null, label });
+    }
   }
 
-  return [...found.values()];
+  // The bar with the most buttons says the most about their order.
+  const order: string[] = [];
+  for (const drawn of bars.sort((a, b) => b.length - a.length)) placeInOrder(order, drawn);
+  return order.map((key) => found.get(key)!);
 }
