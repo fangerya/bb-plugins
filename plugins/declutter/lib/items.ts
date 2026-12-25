@@ -83,7 +83,7 @@ const RESPONSIVE = "[data-thread-header-responsive-action]";
 const BANNERS = "[data-app-composer] > div > [data-bb-plugin]";
 // Not an attribute on the bar: the only one it has ever carried came from the
 // Chat Timestamps plugin, and went when that plugin was switched off.
-const MESSAGE_MENU = "Message actions";
+export const MESSAGE_MENU = "Message actions";
 const MESSAGE_BAR = `[data-message-column] div:has(> button[aria-label="${MESSAGE_MENU}"])`;
 const MESSAGE_ACTION = "[data-message-column] div > button";
 const SELECTION_BAR = '[role="group"][aria-label="Selection actions"]';

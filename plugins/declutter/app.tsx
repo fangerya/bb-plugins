@@ -15,7 +15,7 @@ export default definePluginApp((app) => {
     id: "customize",
     title: "What shows",
     description:
-      "Everything bb or a plugin has put in a thread header, above the composer, on a message, or on the bar over selected text, as this and your other windows have seen it. Switch one off to hide it everywhere.",
+      "Every button and banner that bb and your plugins have shown in these four places so far. Switch one off to hide it in every window.",
     component: Customize,
   });
 

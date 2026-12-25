@@ -3,7 +3,7 @@
 // thread stays in view, so a switch shows its effect as you flip it.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRealtime, useRpc } from "@get-bb/plugin-sdk/app";
-import type { Item, Surface } from "../lib/items";
+import { MESSAGE_MENU, type Item, type Surface } from "../lib/items";
 import { CHANGED } from "../lib/state";
 import type { rpcContract } from "../server";
 
@@ -12,25 +12,29 @@ interface Entry {
   item: Item;
 }
 
-const GROUPS: { surface: Surface; title: string; empty: string }[] = [
+const GROUPS: { surface: Surface; title: string; where: string; empty: string }[] = [
   {
     surface: "header",
-    title: "Thread header",
+    title: "At the top of a thread",
+    where: "The buttons in the row with the thread's title.",
     empty: "Nothing yet. Open a thread and its header controls appear here.",
   },
   {
     surface: "banner",
-    title: "Banners above the composer",
+    title: "Above the prompt box",
+    where: "The banners plugins show just above where you type. One switch per plugin.",
     empty: "Nothing yet. Open a thread and the plugins that add banners appear here.",
   },
   {
     surface: "message",
-    title: "Message actions",
+    title: "Under each message",
+    where: "The bar of icons below a message.",
     empty: "Nothing yet. Open a thread with messages and their actions appear here.",
   },
   {
     surface: "selection",
-    title: "Selection bar",
+    title: "On selected text",
+    where: "The bar that pops up when you select text in a message, file, diff or terminal.",
     empty: "Nothing yet. Select some text in a message and the bar's buttons appear here.",
   },
 ];
@@ -68,6 +72,9 @@ function usePluginNames(): ReadonlyMap<string, string> {
 export function describeItem(item: Item, names: ReadonlyMap<string, string>): { name: string; source: string } {
   const plugin = item.pluginId === null ? null : (names.get(item.pluginId) ?? item.pluginId);
   if (item.surface === "banner") return { name: plugin ?? "Banner", source: "" };
+  if (item.surface === "message" && item.label === MESSAGE_MENU) {
+    return { name: item.label, source: "The … button. Hiding it hides its menu too." };
+  }
   if (item.surface === "message" || item.surface === "selection") return { name: item.label ?? "", source: "" };
   return { name: item.label ?? "", source: plugin ?? "bb" };
 }
@@ -159,6 +166,7 @@ export function Customize() {
       {groups.map((group) => (
         <section key={group.surface} aria-label={group.title} className="flex flex-col gap-1">
           <h3 className="text-sm font-medium">{group.title}</h3>
+          <p className="mb-1 text-sm text-muted-foreground">{group.where}</p>
           {group.rows.length === 0 ? (
             <p className="text-sm text-muted-foreground">{group.empty}</p>
           ) : (
@@ -169,7 +177,7 @@ export function Customize() {
                     <div className={`truncate text-sm ${hidden.has(row.key) ? "text-muted-foreground" : ""}`}>
                       {row.name}
                     </div>
-                    {row.source ? <div className="truncate text-xs text-muted-foreground">{row.source}</div> : null}
+                    {row.source ? <div className="text-xs text-muted-foreground">{row.source}</div> : null}
                   </div>
                   <Toggle shown={!hidden.has(row.key)} label={row.name} onChange={(shown) => toggle(row.key, shown)} />
                 </li>

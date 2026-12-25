@@ -31,10 +31,10 @@ The list has four groups:
 
 | Group | What is in it |
 | --- | --- |
-| Thread header | Each plugin's control, and bb's own buttons: Thread actions, Open in your editor, Commit, Close pane, Show right panel |
-| Banners above the composer | One row per plugin that draws a banner there |
-| Message actions | Every button in a message's action bar, bb's and plugins' alike |
-| Selection bar | Every button on the bar over selected text, such as Add to chat |
+| At the top of a thread | Each plugin's control, and bb's own buttons: Thread actions, Open in your editor, Commit, Close pane, Show right panel |
+| Above the prompt box | One row per plugin that draws a banner there |
+| Under each message | Every button in a message's action bar, bb's and plugins' alike |
+| On selected text | Every button on the bar over selected text, such as Add to chat |
 
 Switch a row off and it is hidden in every window and on every device. **Show
 everything** at the bottom turns them all back on.
