@@ -4,7 +4,8 @@ Every plugin you install can add a control to the thread header, a banner
 above the composer, a button on every message, or a button on the bar over
 selected text. bb has no setting to choose among them: the sidebar footer has a
 More menu, but these four surfaces show everything that is registered. Declutter
-gives you a switch for each one, bb's own included.
+gives you a switch for each one, bb's own included. A message button you switch
+off moves to the message's … menu, so it stays in reach.
 
 ## Install
 
@@ -37,7 +38,8 @@ control's own icon:
 | Under each message | Every button in a message's action bar, bb's and plugins' alike |
 | On selected text | Every button on the bar over selected text, such as Add to chat |
 
-Switch a row off and it is hidden in every window and on every device. **Show
+Switch a row off and it is hidden in every window and on every device. A message
+action leaves the bar and joins the message's … menu instead. **Show
 everything** at the bottom turns them all back on.
 
 The list fills in as you use bb: each window notes what it has on screen, so a
@@ -47,9 +49,15 @@ shown once. A selection-bar button is listed after you have selected some text.
 
 ## Good to know
 
+- **The menu row is the button.** Choosing it clicks the hidden button, except
+  Copy message, which copies for itself so it can say so. On a narrow screen or
+  pane, bb already lists bar buttons in the … menu, so Declutter adds no second
+  row. One menu takes up to 16 of them.
+- **Add to chat gets no row.** bb's menu always has its own, which quotes the
+  message. A plugin's button by that name, such as Inline Comments', may do
+  something else, and that is out of reach while it is off.
 - **Hidden, not disabled.** The plugin still runs. Its keyboard shortcuts and
-  palette commands still work, and a message action you hide from the bar is
-  gone from that bar only.
+  palette commands still work.
 - **The selection bar is one control.** bb uses it over messages, files, diffs
   and the terminal, so a button you hide is gone from all of them.
 - **Banners go by plugin.** bb does not mark which of a plugin's banners is
@@ -58,7 +66,8 @@ shown once. A selection-bar button is listed after you have selected some text.
 - **A button whose name changes is two rows.** Show right panel and Hide right
   panel are separate rows, because bb gives them different names.
 - **Hiding Thread actions or Message actions hides their menus too.** Rename,
-  archive, fork and Add to chat live behind them.
+  archive, fork and Add to chat live behind them, and so do the message buttons
+  you switched off.
 
 ## How it works
 
@@ -72,7 +81,8 @@ message's action bar has no hook of its own, so it is found by the Message
 actions button every bar ends with. It never matches on class names, or on
 anything another plugin adds. Two cases need script: a header button named only
 by its text, such as Commit, and the selection bar's buttons are tagged by the
-overlay while they are hidden.
+overlay while they are hidden. The menu rows are bb's own message actions, which
+Declutter registers ahead of time and fills in while a menu is open.
 
 The catalog of what has been seen, with each control's icon and place, and the
 list of what is hidden are kept on the server, so every window agrees, and the

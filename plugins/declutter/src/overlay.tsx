@@ -1,8 +1,9 @@
 // The app overlay: mounted once per window, draws nothing.
 //
-// It does two jobs. It keeps one <style> element in <head> holding the rules
-// for what you hid, and every few seconds it looks for items the catalog has
-// not seen and reports them, which is how the Declutter list fills in.
+// It does three jobs. It keeps one <style> element in <head> holding the rules
+// for what you hid, it has menu.tsx offer the message buttons among them in the
+// message's menu, and every few seconds it looks for items the catalog has not
+// seen and reports them, which is how the Declutter list fills in.
 //
 // Two kinds of item CSS cannot reach by itself, named only by their text: a
 // header split button like Commit, and the buttons on the bar over selected
@@ -18,6 +19,7 @@ import { useRealtime, useRpc } from "@get-bb/plugin-sdk/app";
 import { isDated, itemOf, keyOf, MARK_ATTR, markTextNamed, scan, stylesheetFor, type Item } from "../lib/items";
 import { CATALOG_MAX, CHANGED } from "../lib/state";
 import type { rpcContract } from "../server";
+import { watchMenu } from "./menu";
 
 export const STYLE_ID = "bb-plugin-declutter-rules";
 export const CACHE_KEY = "bb-plugin-declutter:hidden";
@@ -79,6 +81,10 @@ export function DeclutterOverlay() {
 
   useEffect(() => applyStylesheet(hidden), [hidden]);
   useEffect(() => () => document.getElementById(STYLE_ID)?.remove(), []);
+
+  // A string, so reloading the same list does not empty an open menu.
+  const offMessages = hidden.filter((key) => itemOf(key)?.surface === "message").join("\n");
+  useEffect(() => (offMessages ? watchMenu(itemsOf(offMessages.split("\n"))) : undefined), [offMessages]);
 
   useEffect(() => {
     const items = itemsOf(hidden);

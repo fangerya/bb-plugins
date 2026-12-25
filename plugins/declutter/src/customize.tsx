@@ -33,7 +33,7 @@ const GROUPS: { surface: Surface; title: string; where: string; empty: string }[
   {
     surface: "message",
     title: "Under each message",
-    where: "The bar of icons below a message.",
+    where: "The bar of icons below a message. Switch one off to move it to the message's … menu.",
     empty: "Nothing yet. Open a thread with messages and their actions appear here.",
   },
   {

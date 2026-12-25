@@ -185,7 +185,7 @@ function selectionButtons(bar: Element): { el: Element; label: string }[] {
 }
 
 /** The icon on the first button of `item`, which `el` draws. */
-function iconOf(el: Element, { surface, pluginId }: Item): ItemIcon {
+export function iconOf(el: Element, { surface, pluginId }: Item): ItemIcon {
   if (surface === "banner") return { name: null, pluginId };
   const button = el.matches("button") ? el : el.querySelector("button");
   const icon = button?.querySelector("[data-icon], [data-plugin-icon-asset]");
@@ -254,6 +254,16 @@ export function markTextNamed(root: ParentNode, items: readonly Item[]): boolean
   for (const el of root.querySelectorAll(`[${MARK_ATTR}]`)) if (!want.has(el)) el.removeAttribute(MARK_ATTR);
   for (const el of want) if (!el.hasAttribute(MARK_ATTR)) el.setAttribute(MARK_ATTR, "");
   return header.size > 0 || selection.size > 0;
+}
+
+/** The message bar's buttons in `root`, hidden or not, by catalog name and without the menu's own. */
+export function messageButtons(root: Element): Map<string, HTMLButtonElement> {
+  const found = new Map<string, HTMLButtonElement>();
+  const menu = root.querySelector(`button[aria-label="${MESSAGE_MENU}"]`);
+  for (const button of menu?.parentElement?.querySelectorAll<HTMLButtonElement>(":scope > button[aria-label]") ?? []) {
+    if (button !== menu) found.set(cleanLabel(attr(button, "aria-label") ?? "").slice(0, LABEL_MAX), button);
+  }
+  return found;
 }
 
 /**

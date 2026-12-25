@@ -4,7 +4,8 @@ Every plugin you install can add a control to the thread header, a banner
 above the composer, a button on every message, or a button on the bar over
 selected text, and bb shows all of them.
 Declutter gives you a switch for each one, bb's own included. Switch one off
-and it is gone in every window.
+and it is gone in every window. A message button moves to the message's … menu
+instead, so it stays in reach.
 
 ## What you get
 

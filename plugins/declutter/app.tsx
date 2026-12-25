@@ -1,15 +1,18 @@
 // Declutter — app entry.
 //
 // The overlay hides what you chose and notices new things to choose from (see
-// src/overlay.tsx). The choosing happens in one list, reachable two ways: the
-// plugin's settings page, and a thread panel tab, where the thread stays in
-// view while you flip switches.
+// src/overlay.tsx), and src/menu.tsx keeps message buttons in the message's menu.
+// The choosing happens in one list, reachable two ways: the plugin's settings
+// page, and a thread panel tab, where the thread stays in view while you flip
+// switches.
 import { definePluginApp } from "@get-bb/plugin-sdk/app";
 import { Customize, OwnersIcon, PLUGIN_ICON } from "./src/customize";
+import { registerMenu } from "./src/menu";
 import { DeclutterOverlay } from "./src/overlay";
 
 export default definePluginApp((app) => {
   app.slots.experimental_appOverlay({ id: "declutter", component: DeclutterOverlay });
+  registerMenu(app);
   app.experimental_icons.register({ name: PLUGIN_ICON, component: OwnersIcon });
 
   app.slots.settingsSection({
