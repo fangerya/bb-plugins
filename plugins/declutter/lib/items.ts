@@ -1,16 +1,6 @@
 // What Declutter can hide, how it finds each thing in bb's DOM, and the CSS
 // that hides it.
 //
-// bb has no setting for any of this: it draws every thread-header control,
-// message action and selection-bar button that is registered, and every
-// composer banner. So the only lever is CSS, keyed on what bb's markup
-// publishes. Each selector below names an attribute bb sets on purpose (a
-// data-* hook or an accessible name), never a class. If bb renames one, the
-// cost is that an item shows again, not a broken app.
-//
-// An item is identified by what a person can see — the plugin that draws it
-// and its accessible name — because bb gives these surfaces no stable ids:
-//
 //   header   a plugin's control: [data-bb-plugin=P] > [role=group][aria-label=L]
 //            bb's own button:    button[aria-label=L] outside any plugin root
 //            bb's split button:  [data-thread-header-responsive-action], named by
@@ -19,6 +9,7 @@
 //                                marks those (markTextNamed) and CSS hides the mark.
 //   banner   [data-app-composer] > div > [data-bb-plugin=P]. One per plugin;
 //            bb does not mark which of a plugin's banners is which.
+//   composer bb groups actions by plugin and marks each group inline or overflow.
 //   message  [data-message-column] div > button[aria-label=L]
 //            :has(~ button[aria-label="Message actions"]). bb puts no hook on
 //            the bar that holds a message's actions, so an action is found by
@@ -35,14 +26,14 @@
 // the whole thread: 35ms a keystroke from this one rule, on a thread with
 // sixty plugins' stylesheets.
 
-export const SURFACES = ["header", "banner", "message", "selection"] as const;
+export const SURFACES = ["header", "banner", "composer", "message", "selection"] as const;
 export type Surface = (typeof SURFACES)[number];
 
 export interface Item {
   surface: Surface;
   /** The plugin that draws it, or null for bb's own (and for every message action and selection button). */
   pluginId: string | null;
-  /** Its accessible name, shortcut hint removed. Null for banners, which have none. */
+  /** Its accessible name, shortcut hint removed. Null for banners and composer action groups. */
   label: string | null;
   /** The icon it had when first seen, which is not part of its identity. */
   icon?: ItemIcon;
@@ -97,6 +88,9 @@ const HEADER_CONTROLS =
   '[data-thread-header-workflow-actions] > [data-bb-plugin] > [role="group"][aria-label]';
 const RESPONSIVE = "[data-thread-header-responsive-action]";
 const BANNERS = "[data-app-composer] > div > [data-bb-plugin]";
+const PROMPTBOX = "[data-promptbox]";
+const INLINE_COMPOSER_GROUP = '[data-plugin-composer-action-placement="inline"]';
+const COMPOSER_PLUGIN = "data-plugin-composer-action-plugin";
 // Not an attribute on the bar: the only one it has ever carried came from the
 // Chat Timestamps plugin, and went when that plugin was switched off.
 export const MESSAGE_MENU = "Message actions";
@@ -137,6 +131,10 @@ export function selectorsFor(item: Item): string[] {
       return item.pluginId === null
         ? []
         : [`[data-app-composer] > div > [data-bb-plugin=${str(item.pluginId)}]`];
+    case "composer":
+      return item.pluginId === null
+        ? []
+        : [`${PROMPTBOX} ${INLINE_COMPOSER_GROUP}[${COMPOSER_PLUGIN}=${str(item.pluginId)}]`];
     case "message":
       if (item.label === null) return [];
       // The menu is the bar's last button, so it has no menu after it.
@@ -267,7 +265,7 @@ export function messageButtons(root: Element): Map<string, HTMLButtonElement> {
 }
 
 /**
- * Everything of the four kinds on screen now, each kind in the order it is
+ * Every item on screen now, each kind in the order it is
  * drawn. Hidden ones are included: hiding is `display: none`, so a hidden item
  * is still in the DOM and still found.
  */
@@ -304,6 +302,15 @@ export function scan(root: ParentNode): Item[] {
     for (const banner of composer.querySelectorAll(BANNERS)) {
       const pluginId = attr(banner, "data-bb-plugin");
       if (pluginId) add(drawn, banner, { surface: "banner", pluginId, label: null });
+    }
+  }
+
+  for (const promptbox of root.querySelectorAll(PROMPTBOX)) {
+    const drawn = startBar();
+    for (const group of promptbox.querySelectorAll(`${INLINE_COMPOSER_GROUP}[${COMPOSER_PLUGIN}]`)) {
+      const pluginId = attr(group, COMPOSER_PLUGIN);
+      const button = group.querySelector(":scope > [data-plugin-composer-action] button");
+      if (pluginId && button) add(drawn, button, { surface: "composer", pluginId, label: null });
     }
   }
 

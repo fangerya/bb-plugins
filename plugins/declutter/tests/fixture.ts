@@ -102,6 +102,40 @@ export function mountBb(): void {
   document.body.innerHTML = BB_MARKUP;
 }
 
+export function mountNewThreadComposer(): void {
+  document.body.insertAdjacentHTML("beforeend", `
+    <form data-promptbox>
+      <div data-plugin-composer-action-plugin="menu-tools" data-plugin-composer-action-placement="overflow">
+        <div data-plugin-composer-action="menu"><button aria-label="Menu tools"></button></div>
+      </div>
+      <div data-plugin-composer-action-plugin="draft-tools" data-plugin-composer-action-placement="inline">
+        <div data-plugin-composer-action="insert">
+          <div data-bb-plugin="draft-tools"><button aria-label="Insert draft"><svg data-icon="FileText"></svg></button></div>
+        </div>
+        <div data-plugin-composer-action="clear">
+          <div data-bb-plugin="draft-tools"><button aria-label="Clear draft"></button></div>
+        </div>
+      </div>
+      <div data-plugin-composer-action-plugin="snippets" data-plugin-composer-action-placement="inline">
+        <div data-plugin-composer-action="pick"><button aria-label="Pick a snippet"></button></div>
+      </div>
+      <div data-plugin-composer-action-plugin="empty-tools" data-plugin-composer-action-placement="inline">
+        <div data-plugin-composer-action="loading"><span>Loading</span></div>
+      </div>
+      <div data-plugin-composer-action-plugin="draft-tools" data-plugin-composer-action-placement="overflow">
+        <div data-plugin-composer-action="export"><button aria-label="Export draft"></button></div>
+      </div>
+      <div data-bb-plugin="draft-tools"><button aria-label="Other draft control"></button></div>
+      <button aria-label="More plugin actions"></button>
+      <button aria-label="Voice input"></button>
+      <button aria-label="Send"></button>
+    </form>
+    <div data-plugin-composer-action-plugin="draft-tools" data-plugin-composer-action-placement="inline">
+      <div data-plugin-composer-action="review"><button aria-label="Review draft"></button></div>
+    </div>
+  `);
+}
+
 export function allByLabel(label: string): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>(`[aria-label="${CSS.escape(label)}"]`)];
 }

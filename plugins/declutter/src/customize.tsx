@@ -31,6 +31,12 @@ const GROUPS: { surface: Surface; title: string; where: string; empty: string }[
     empty: "Nothing yet. Open a thread and the plugins that add banners appear here.",
   },
   {
+    surface: "composer",
+    title: "Inside the prompt box",
+    where: "Each switch controls one plugin's buttons beside the microphone in every prompt box. The More plugin actions menu stays the same.",
+    empty: "Nothing yet. Open New Thread to find plugins that add buttons there.",
+  },
+  {
     surface: "message",
     title: "Under each message",
     where: "The bar of icons below a message. Switch one off to move it to the message's … menu.",
@@ -77,6 +83,7 @@ function usePluginNames(): ReadonlyMap<string, string> {
 export function describeItem(item: Item, names: ReadonlyMap<string, string>): { name: string; source: string } {
   const plugin = item.pluginId === null ? null : (names.get(item.pluginId) ?? item.pluginId);
   if (item.surface === "banner") return { name: plugin ?? "Banner", source: "" };
+  if (item.surface === "composer") return { name: plugin ?? "Composer actions", source: "" };
   if (item.surface === "message" && item.label === MESSAGE_MENU) {
     return { name: item.label, source: "The … button. Hiding it hides its menu too." };
   }

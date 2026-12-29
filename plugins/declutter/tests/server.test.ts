@@ -27,6 +27,7 @@ const side: Item = { surface: "header", pluginId: "side-chats", label: "Side cha
 const copy: Item = { surface: "message", pluginId: null, label: "Copy message" };
 const icon = (name: string | null) => ({ name, pluginId: null });
 const banner: Item = { surface: "banner", pluginId: "follow-up", label: null };
+const composer: Item = { surface: "composer", pluginId: "draft-tools", label: null };
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -34,8 +35,8 @@ describe("the catalog", () => {
   it("adds what is new, once, and tells every window", async () => {
     const harness = await host();
     expect(await report(harness, [side, copy])).toBe(2);
-    expect(await report(harness, [copy, banner])).toBe(1);
-    expect((await state(harness)).items.map((entry) => entry.item)).toEqual([side, copy, banner]);
+    expect(await report(harness, [copy, banner, composer])).toBe(2);
+    expect((await state(harness)).items.map((entry) => entry.item)).toEqual([side, copy, banner, composer]);
     expect(harness.realtimeSignals).toEqual([
       { channel: CHANGED, payload: null },
       { channel: CHANGED, payload: null },
@@ -84,7 +85,7 @@ describe("the catalog", () => {
     expect((await state(harness)).items).toHaveLength(3);
   });
 
-  it("refuses an item that is not one of the three kinds", async () => {
+  it("refuses an item from an unknown surface", async () => {
     const harness = await host();
     await expect(
       harness.callRpc("items_report", { items: [{ surface: "footer", pluginId: null, label: "x" }] }),
@@ -96,9 +97,9 @@ describe("hiding", () => {
   it("hides, shows again, and tells every window each time", async () => {
     const harness = await host();
     expect(await hide(harness, side)).toEqual([keyOf(side)]);
-    expect(await hide(harness, copy)).toEqual([keyOf(side), keyOf(copy)]);
-    expect(await hide(harness, side, false)).toEqual([keyOf(copy)]);
-    expect((await state(harness)).hidden).toEqual([keyOf(copy)]);
+    expect(await hide(harness, composer)).toEqual([keyOf(side), keyOf(composer)]);
+    expect(await hide(harness, side, false)).toEqual([keyOf(composer)]);
+    expect((await state(harness)).hidden).toEqual([keyOf(composer)]);
     expect(harness.realtimeSignals).toHaveLength(3);
   });
 

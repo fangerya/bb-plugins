@@ -26,7 +26,7 @@
   },
   "bb": {
     "name": "Declutter",
-    "description": "Choose which buttons and banners show at the top of a thread, above the prompt box, under each message and on selected text, from bb and from every plugin. Switch one off and it is gone in every window, or, for a message button, tucked into the message's … menu.",
+    "description": "Choose which buttons and banners show at the top of a thread, above and inside the prompt box, under each message, and on selected text. Your choices apply in every window. Switch off a message button to move it to the message's … menu.",
     "branding": {
       "icon": "./assets/icon.svg"
     },

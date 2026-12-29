@@ -2,7 +2,7 @@
 // what is found, and that hiding one item hides exactly that item.
 import { beforeEach, describe, expect, it } from "vitest";
 import { cleanLabel, itemOf, keyOf, MARK_ATTR, markTextNamed, scan, selectorsFor, stylesheetFor, type Item } from "../lib/items";
-import { allByLabel, byLabel, byPlugin, mountBb, mountSelectionBar } from "./fixture";
+import { allByLabel, byLabel, byPlugin, mountBb, mountNewThreadComposer, mountSelectionBar } from "./fixture";
 
 /** Hidden when it, or an ancestor, matches a rule for `items`. */
 function hiddenBy(items: Item[], el: Element): boolean {
@@ -15,6 +15,7 @@ function hiddenBy(items: Item[], el: Element): boolean {
 
 const header = (pluginId: string | null, label: string): Item => ({ surface: "header", pluginId, label });
 const banner = (pluginId: string): Item => ({ surface: "banner", pluginId, label: null });
+const composer = (pluginId: string): Item => ({ surface: "composer", pluginId, label: null });
 const message = (label: string): Item => ({ surface: "message", pluginId: null, label });
 
 beforeEach(mountBb);
@@ -63,6 +64,15 @@ describe("scan", () => {
       "Mark unread from here",
       "Reply in side chat",
       "Message actions",
+    ]);
+  });
+
+  it("lists each plugin with inline composer buttons in order and uses its first button's icon", () => {
+    mountNewThreadComposer();
+    const items = scan(document).filter((item) => item.surface === "composer");
+    expect(items).toEqual([
+      { ...composer("draft-tools"), icon: { name: "FileText", pluginId: "draft-tools" } },
+      { ...composer("snippets"), icon: { name: null, pluginId: "snippets" } },
     ]);
   });
 
@@ -162,6 +172,25 @@ describe("hiding", () => {
     expect(hiddenBy(items, byPlugin("[data-app-composer] > div:first-child", "follow-up"))).toBe(true);
     expect(hiddenBy(items, byLabel("Add follow-up"))).toBe(false);
     expect(hiddenBy(items, byPlugin("[data-app-composer]", "gh-context"))).toBe(false);
+  });
+
+  it("hides a plugin's entire inline composer group and keeps the surrounding controls", () => {
+    mountNewThreadComposer();
+    const items = [composer("draft-tools")];
+    const group = byLabel("Insert draft").closest("[data-plugin-composer-action-plugin]")!;
+    expect(hiddenBy(items, group)).toBe(true);
+    expect(hiddenBy(items, byLabel("Clear draft"))).toBe(true);
+    for (const label of [
+      "Pick a snippet",
+      "Export draft",
+      "Other draft control",
+      "More plugin actions",
+      "Voice input",
+      "Send",
+      "Review draft",
+    ]) {
+      expect(hiddenBy(items, byLabel(label)), label).toBe(false);
+    }
   });
 
   it("hides a message action on every message, and only that one", () => {
@@ -284,7 +313,7 @@ describe("the selection bar", () => {
 describe("keys", () => {
   it("round-trip", () => {
     const selection: Item = { surface: "selection", pluginId: null, label: "L" };
-    for (const item of [header("p", "L"), header(null, "L"), banner("p"), message("L"), selection]) {
+    for (const item of [header("p", "L"), header(null, "L"), banner("p"), composer("p"), message("L"), selection]) {
       expect(itemOf(keyOf(item))).toEqual(item);
     }
   });
