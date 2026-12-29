@@ -25,7 +25,7 @@ Open the list one of two ways:
   effect as you flip it.
 - **In Settings.** Settings → Installed plugins → Declutter.
 
-Each group lists controls in the order you see them on screen, with their icons.
+Each group shows controls with their icons in the order Declutter first saw them.
 
 | Group | What is in it |
 | --- | --- |
@@ -45,9 +45,10 @@ after it has shown once. Select some text to discover selection-bar buttons.
 
 ## Good to know
 
-- **Inside the prompt box** controls the buttons plugins show beside the
-  microphone. It leaves bb's own controls and the **More plugin actions**
-  menu alone. Hiding a plugin doesn't move another one out of that menu.
+- **Inside the prompt box** controls the buttons beside the microphone.
+  bb chooses which plugins appear there based on how often you use them.
+  A plugin you hide can still appear in **More plugin actions**. Hiding it
+  doesn't move another plugin out of that menu.
 - **The menu row is the button.** Choosing it clicks the hidden button, except
   Copy message, which copies for itself so it can say so. On a narrow screen or
   pane, bb already lists bar buttons in the … menu, so Declutter adds no second

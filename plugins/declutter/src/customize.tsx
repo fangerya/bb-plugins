@@ -33,7 +33,7 @@ const GROUPS: { surface: Surface; title: string; where: string; empty: string }[
   {
     surface: "composer",
     title: "Inside the prompt box",
-    where: "Each switch controls one plugin's buttons across all prompt boxes.",
+    where: "Each switch controls one plugin's buttons beside the microphone in every prompt box. The More plugin actions menu stays the same.",
     empty: "Nothing yet. Open New Thread to find plugins that add buttons there.",
   },
   {
