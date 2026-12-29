@@ -19,7 +19,7 @@ export default definePluginApp((app) => {
     id: "customize",
     title: "What shows",
     description:
-      "Every button and banner that bb and your plugins have shown in these four places so far. Switch one off to hide it in every window.",
+      "Buttons and banners appear here as you use bb. Your choices apply in every window.",
     component: Customize,
   });
 

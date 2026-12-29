@@ -1,11 +1,8 @@
 # Declutter
 
-Every plugin you install can add a control to the thread header, a banner
-above the composer, a button on every message, or a button on the bar over
-selected text. bb has no setting to choose among them: the sidebar footer has a
-More menu, but these four surfaces show everything that is registered. Declutter
-gives you a switch for each one, bb's own included. A message button you switch
-off moves to the message's … menu, so it stays in reach.
+Declutter lets you choose which buttons and banners appear in bb. You can
+hide plugin buttons inside the prompt box, such as Explorer and Profiles in
+New Thread. Switch off a message button to move it to the message's … menu.
 
 ## Install
 
@@ -28,13 +25,13 @@ Open the list one of two ways:
   effect as you flip it.
 - **In Settings.** Settings → Installed plugins → Declutter.
 
-The list has four groups, each in the order you see on screen and with each
-control's own icon:
+Each group lists controls in the order you see them on screen, with their icons.
 
 | Group | What is in it |
 | --- | --- |
 | At the top of a thread | Each plugin's control, and bb's own buttons: Thread actions, Open in your editor, Commit, Close pane, Show right panel |
 | Above the prompt box | One row per plugin that draws a banner there |
+| Inside the prompt box | One row per plugin with buttons in the prompt box. Each switch applies across all prompt boxes. |
 | Under each message | Every button in a message's action bar, bb's and plugins' alike |
 | On selected text | Every button on the bar over selected text, such as Add to chat |
 
@@ -42,13 +39,15 @@ Switch a row off and it is hidden in every window and on every device. A message
 action leaves the bar and joins the message's … menu instead. **Show
 everything** at the bottom turns them all back on.
 
-The list fills in as you use bb: each window notes what it has on screen, so a
-control appears once you have opened a thread that shows it. A banner that
-only appears sometimes, such as one for a pull request, is listed after it has
-shown once. A selection-bar button is listed after you have selected some text.
+The list fills in as you use bb. Open New Thread to discover the buttons your
+plugins add to its prompt box. A banner for a pull request appears in the list
+after it has shown once. Select some text to discover selection-bar buttons.
 
 ## Good to know
 
+- **Inside the prompt box** controls the buttons plugins show beside the
+  microphone. It leaves bb's own controls and the **More plugin actions**
+  menu alone. Hiding a plugin doesn't move another one out of that menu.
 - **The menu row is the button.** Choosing it clicks the hidden button, except
   Copy message, which copies for itself so it can say so. On a narrow screen or
   pane, bb already lists bar buttons in the … menu, so Declutter adds no second
@@ -71,18 +70,14 @@ shown once. A selection-bar button is listed after you have selected some text.
 
 ## How it works
 
-bb draws every registered header control, banner, message action and
-selection-bar button, so the only lever is CSS. Declutter keeps one stylesheet
-that sets `display: none` on what you switched off, keyed on attributes bb sets
-on purpose: the
-`data-bb-plugin` wrapper around each plugin's control, the `aria-label` on each
-button, and data hooks on the header, the composer and each message. A
-message's action bar has no hook of its own, so it is found by the Message
-actions button every bar ends with. It never matches on class names, or on
-anything another plugin adds. Two cases need script: a header button named only
-by its text, such as Commit, and the selection bar's buttons are tagged by the
-overlay while they are hidden. The menu rows are bb's own message actions, which
-Declutter registers ahead of time and fills in while a menu is open.
+Declutter keeps one stylesheet that sets `display: none` on what you switched
+off. It uses attributes bb sets, including `aria-label` on buttons,
+`data-bb-plugin` on plugin wrappers, and `data-plugin-composer-action-placement`
+on composer action groups. A message's action bar has no hook of its own, so
+Declutter finds it by the Message actions button at the end of each bar. It
+uses only attributes from bb. The overlay marks header buttons named by text,
+such as Commit, and selection-bar buttons while they are hidden. Declutter
+registers message actions ahead of time and fills them in while a menu is open.
 
 The catalog of what has been seen, with each control's icon and place, and the
 list of what is hidden are kept on the server, so every window agrees, and the
